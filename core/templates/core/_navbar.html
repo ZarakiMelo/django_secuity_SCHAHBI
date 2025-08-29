@@ -1,0 +1,28 @@
+{% load static %}
+<style>
+.navbar { position: sticky; top: 0; z-index: 1000; background: #111827; color: #fff; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.navbar .wrap { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+.brand { font-weight: 800; letter-spacing: .4px; }
+.nav-links { display: flex; align-items: center; gap: 14px; }
+.nav-links a { color: #e5e7eb; text-decoration: none; font-weight: 600; }
+.nav-links a:hover { color: #fff; text-decoration: underline; }
+.logout { background: transparent; border: 1px solid #374151; color: #e5e7eb; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.logout:hover { background: #1f2937; }
+</style>
+<nav class="navbar">
+  <div class="wrap">
+        <a href="{% url 'core:home' %}">Accueil</a>
+    <div class="nav-links">
+      {% if has_gestion_access %}
+      <a href="{% url 'core:gestion' %}">Gestion de stock</a>
+      {% endif %}
+      <a href="{% url 'core:cart' %}">Panier</a>
+      {% if user.is_authenticated %}
+      <a href="{% url 'authentification:logout' %}">Se déconnecter</a>
+      {% else %}
+      <a href="{% url 'authentification:login' %}">Se connecter</a>
+      <a href="{% url 'authentification:register' %}">S'inscrire</a>
+      {% endif %}
+    </div>
+  </div>
+</nav> 

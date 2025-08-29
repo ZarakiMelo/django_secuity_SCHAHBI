@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gestion</title>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <style>
+        body { background: #ffffff; display: block; padding: 0; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 40px 16px; }
+        h1 { margin-bottom: 16px; }
+        a.button { display: inline-block; padding: 10px 14px; background: #4f46e5; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
+        a.button:hover { opacity: .9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+        th { background: #f9fafb; }
+        .actions a { margin-right: 10px; }
+        .price { color: #065f46; font-weight: 600; }
+        .stock-ok { color: #065f46; }
+        .stock-zero { color: #991b1b; }
+    </style>
+</head>
+<body>
+    {% include 'core/_navbar.html' %}
+    <div class="container">
+        <h1>Gestion de stock</h1>
+        <a href="{% url 'core:produit_add' %}" class="button">Ajouter un produit</a>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Description</th>
+                    <th>Prix</th>
+                    <th>Stock</th>
+                    <th>Actif</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in produits %}
+                <tr>
+                    <td>{{ p.nom }}</td>
+                    <td>{{ p.description|default:"-"|truncatechars:80 }}</td>
+                    <td class="price">{{ p.prix }} €</td>
+                    <td class="{% if p.stock > 0 %}stock-ok{% else %}stock-zero{% endif %}">{{ p.stock }}</td>
+                    <td>{{ p.actif|yesno:"Oui,Non" }}</td>
+                    <td class="actions">
+                        <a href="{% url 'core:produit_edit' p.id %}">Modifier</a>
+                        <a href="{% url 'core:produit_delete' p.id %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">Aucun produit en base.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html> 

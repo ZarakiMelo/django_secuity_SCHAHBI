@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Supprimer le produit</title>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <style>
+        body { background: #ffffff; display: block; padding: 0; }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 16px; }
+        h1 { margin-bottom: 16px; }
+        .actions { margin-top: 16px; display: flex; gap: 10px; }
+        button, a.button { padding: 10px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+        button { border: none; background: #dc2626; color: #fff; }
+        a.button { background: #e5e7eb; color: #111827; }
+        .box { padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
+    </style>
+</head>
+<body>
+    {% include 'core/_navbar.html' %}
+    <div class="container">
+        <h1>Confirmer la suppression</h1>
+        <div class="box">
+            <p>Voulez-vous vraiment supprimer le produit <strong>{{ produit.nom }}</strong> ?</p>
+        </div>
+        <form method="post" class="actions">
+            {% csrf_token %}
+            <button type="submit">Supprimer</button>
+            <a class="button" href="{% url 'core:gestion' %}">Annuler</a>
+        </form>
+    </div>
+</body>
+</html> 

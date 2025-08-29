@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mon panier</title>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <style>
+        body { background: #ffffff; display: block; padding: 0; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 40px 16px; }
+        h1 { margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+        th { background: #f9fafb; }
+        .qty { width: 64px; }
+        .right { text-align: right; }
+        .total { font-size: 1.1rem; font-weight: 800; }
+        .empty { text-align: center; color: #6b7280; padding: 20px; }
+        .actions a, .actions button { padding: 8px 12px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; }
+        .actions button:hover { background: #f9fafb; }
+    </style>
+</head>
+<body>
+    {% include 'core/_navbar.html' %}
+    <div class="container">
+        <h1>Mon panier</h1>
+        <div id="cartEmpty" class="empty" style="display:none">Votre panier est vide.</div>
+        <table id="cartTable" style="display:none">
+            <thead>
+                <tr>
+                    <th>Produit</th>
+                    <th>Prix</th>
+                    <th>Quantité</th>
+                    <th class="right">Sous-total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" class="right total">Total</td>
+                    <td class="right total" id="cartTotal">0 €</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <script>
+    (function() {
+        const STORAGE_KEY = 'cart_items_v1';
+        function getCart() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { return []; }
+        }
+        function setCart(items) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        }
+        function render() {
+            const items = getCart();
+            const empty = document.getElementById('cartEmpty');
+            const table = document.getElementById('cartTable');
+            const body = document.getElementById('cartBody');
+            const total = document.getElementById('cartTotal');
+            body.innerHTML = '';
+            if (!items.length) {
+                empty.style.display = 'block';
+                table.style.display = 'none';
+                return;
+            }
+            empty.style.display = 'none';
+            table.style.display = 'table';
+            let sum = 0;
+            items.forEach(function(it, idx) {
+                const tr = document.createElement('tr');
+                const price = parseFloat(it.prix || 0);
+                const qty = parseInt(it.qty || 1, 10) || 1;
+                const sub = price * qty;
+                sum += sub;
+                tr.innerHTML = `
+                    <td>${it.nom || ''}</td>
+                    <td>${price.toFixed(2)} €</td>
+                    <td><input type="number" min="1" value="${qty}" data-idx="${idx}" class="qty"></td>
+                    <td class="right">${sub.toFixed(2)} €</td>
+                    <td class="actions">
+                        <button data-remove="${idx}">Retirer</button>
+                    </td>
+                `;
+                body.appendChild(tr);
+            });
+            total.textContent = sum.toFixed(2) + ' €';
+        }
+        document.addEventListener('input', function(e) {
+            if (e.target.matches('input.qty')) {
+                const idx = parseInt(e.target.getAttribute('data-idx'), 10);
+                const items = getCart();
+                const val = Math.max(1, parseInt(e.target.value || '1', 10));
+                if (items[idx]) { items[idx].qty = val; setCart(items); render(); }
+            }
+        });
+        document.addEventListener('click', function(e) {
+            if (e.target.matches('button[data-remove]')) {
+                const idx = parseInt(e.target.getAttribute('data-remove'), 10);
+                const items = getCart();
+                items.splice(idx, 1);
+                setCart(items);
+                render();
+            }
+        });
+        render();
+    })();
+    </script>
+</body>
+</html> 

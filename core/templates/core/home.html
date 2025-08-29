@@ -1,0 +1,232 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Accueil</title>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <style>
+        body, html { margin: 0; padding: 0; }
+        body { display: block; padding: 0; background: #ffffff; width: 100%; min-height: 100vh; padding-top: 0; }
+        .hero { width: 100%; padding: 100px 20px 80px 20px; text-align: center; color: #fff; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .hero h1 { font-size: 3rem; line-height: 1.1; margin: 60px auto 10px auto; font-weight: 800; max-width: 900px; }
+        .hero p { font-size: 1.1rem; opacity: 0.95; margin: 0 auto; }
+        .messages { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+        .products { max-width: 1100px; margin: 30px auto 60px auto; padding: 0 16px; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 16px; }
+        .controls input, .controls select, .controls button { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+        .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
+        .card h3 { margin: 0 0 8px 0; font-size: 1.1rem; }
+        .card .price { color: #10b981; font-weight: 700; margin-top: 8px; }
+        .card .desc { color: #4b5563; font-size: 0.95rem; }
+        .badge { display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; margin-top: 8px; }
+        .badge.in-stock { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .badge.out { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .empty-state, .error-state, .loading-state { text-align: center; color: #6b7280; padding: 20px; }
+        .loading-skeleton { height: 110px; border-radius: 12px; background: linear-gradient(90deg, #eee 25%, #f5f5f5 37%, #eee 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+        @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+        .pagination { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+        .pagination button { padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; cursor: pointer; }
+        .pagination button[disabled] { opacity: 0.5; cursor: not-allowed; }
+        .add-btn { margin-top: 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; font-weight: 600; }
+        .add-btn:hover { background: #f9fafb; }
+        .toast { position: fixed; bottom: 16px; right: 16px; background: #111827; color: #fff; padding: 10px 14px; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.2); display:none; }
+    </style>
+</head>
+<body>
+    {% include 'core/_navbar.html' %}
+
+    <section class="hero">
+        {% if user.is_authenticated %}
+            {% if user.first_name %}
+                <p>Bonjour <strong>{{ user.first_name }}</strong> !</p>
+            {% else %}
+                <p>Bonjour <strong>{{ user.username }}</strong> !</p>
+            {% endif %}
+        {% endif %}
+        <h1>Bienvenu sur e-choose</h1>
+        
+    </section>
+
+    {% if messages %}
+    <div class="messages">
+        <ul>
+            {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <section class="products">
+        <div class="controls">
+            <input id="search" type="search" placeholder="Rechercher… (nom, description)" />
+            <input id="minPrice" type="number" step="0.01" placeholder="Prix min" />
+            <input id="maxPrice" type="number" step="0.01" placeholder="Prix max" />
+            <select id="ordering">
+                <option value="nom">Trier: Nom (A→Z)</option>
+                <option value="-nom">Trier: Nom (Z→A)</option>
+                <option value="prix">Trier: Prix (↑)</option>
+                <option value="-prix">Trier: Prix (↓)</option>
+                <option value="stock">Trier: Stock (↑)</option>
+                <option value="-stock">Trier: Stock (↓)</option>
+            </select>
+            <select id="pageSize">
+                <option value="6">6 / page</option>
+                <option value="12" selected>12 / page</option>
+                <option value="24">24 / page</option>
+                <option value="48">48 / page</option>
+            </select>
+            <button id="applyFilters">Appliquer</button>
+        </div>
+
+        <div id="productsState" class="loading-state">Chargement des produits…</div>
+        <div id="productsGrid" class="grid" aria-live="polite" aria-busy="true">
+            <div class="loading-skeleton"></div>
+            <div class="loading-skeleton"></div>
+            <div class="loading-skeleton"></div>
+        </div>
+        <div class="pagination">
+            <button id="prevBtn" disabled>Précédent</button>
+            <button id="nextBtn" disabled>Suivant</button>
+        </div>
+    </section>
+
+    <div class="toast" id="toast">Ajouté au panier</div>
+
+    <script>
+        (function() {
+            var grid = document.getElementById('productsGrid');
+            var state = document.getElementById('productsState');
+            var prevBtn = document.getElementById('prevBtn');
+            var nextBtn = document.getElementById('nextBtn');
+            var search = document.getElementById('search');
+            var ordering = document.getElementById('ordering');
+            var minPrice = document.getElementById('minPrice');
+            var maxPrice = document.getElementById('maxPrice');
+            var pageSize = document.getElementById('pageSize');
+            var apply = document.getElementById('applyFilters');
+            var toast = document.getElementById('toast');
+
+            var nextUrl = null;
+            var prevUrl = null;
+            var STORAGE_KEY = 'cart_items_v1';
+
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.style.display = 'block';
+                setTimeout(function(){ toast.style.display = 'none'; }, 1500);
+            }
+            function getCart() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e){ return []; }
+            }
+            function setCart(items) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            }
+            function addToCart(item) {
+                var items = getCart();
+                var existingIdx = items.findIndex(function(it){ return String(it.id) === String(item.id); });
+                if (existingIdx >= 0) {
+                    items[existingIdx].qty = (items[existingIdx].qty || 1) + 1;
+                } else {
+                    items.push({ id: item.id, nom: item.nom, prix: item.prix, qty: 1 });
+                }
+                setCart(items);
+                showToast('Ajouté au panier');
+            }
+
+            function buildUrl(baseUrl, params) {
+                var q = new URLSearchParams(params);
+                return baseUrl + '?' + q.toString();
+            }
+
+            function renderItems(items) {
+                items.forEach(function(p) {
+                    var article = document.createElement('article');
+                    article.className = 'card';
+                    var inner = '';
+                    inner += '<div>';
+                    inner += '<h3>' + (p.nom || '') + '</h3>';
+                    if (p.description) {
+                        var desc = p.description;
+                        if (desc.length > 120) desc = desc.slice(0, 117) + '…';
+                        inner += '<p class="desc">' + desc + '</p>';
+                    }
+                    inner += '</div>';
+                    inner += '<div class="price">' + p.prix + ' €</div>';
+                    var badgeClass = (p.stock && p.stock > 0) ? 'in-stock' : 'out';
+                    var badgeText = (p.stock && p.stock > 0) ? 'En stock' : 'Rupture';
+                    inner += '<span class="badge ' + badgeClass + '">' + badgeText + '</span>';
+                    inner += '<button class="add-btn" data-add-cart data-id="' + p.id + '" data-nom="' + (p.nom || '') + '" data-prix="' + p.prix + '" ' + ((p.stock && p.stock > 0) ? '' : 'disabled') + '>Ajouter au panier</button>';
+                    article.innerHTML = inner;
+                    grid.appendChild(article);
+                });
+            }
+
+            function load(url) {
+                grid.innerHTML = '<div class="loading-skeleton"></div><div class="loading-skeleton"></div><div class="loading-skeleton"></div>';
+                grid.setAttribute('aria-busy', 'true');
+                state.className = 'loading-state';
+                state.textContent = 'Chargement des produits…';
+
+                fetch(url)
+                    .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                    .then(function(data) {
+                        grid.innerHTML = '';
+                        grid.setAttribute('aria-busy', 'false');
+
+                        nextUrl = data.next;
+                        prevUrl = data.previous;
+                        nextBtn.disabled = !nextUrl;
+                        prevBtn.disabled = !prevUrl;
+
+                        var items = data.results || data;
+                        if (!items || items.length === 0) {
+                            state.className = 'empty-state';
+                            state.textContent = 'Aucun produit trouvé.';
+                            return;
+                        }
+                        state.textContent = '';
+                        renderItems(items);
+                    })
+                    .catch(function(err) {
+                        grid.innerHTML = '';
+                        grid.setAttribute('aria-busy', 'false');
+                        state.className = 'error-state';
+                        state.textContent = "Impossible de charger les produits. Réessayez plus tard.";
+                        console.error('Erreur chargement produits:', err);
+                    });
+            }
+
+            function applyFilters() {
+                var params = {
+                    ordering: ordering.value || 'nom',
+                    page_size: pageSize.value || 12
+                };
+                if (search.value) params.search = search.value;
+                if (minPrice.value) params.min_price = minPrice.value;
+                if (maxPrice.value) params.max_price = maxPrice.value;
+                var url = buildUrl('/api/public/produits/', params);
+                load(url);
+            }
+
+            apply.addEventListener('click', function() { applyFilters(); });
+            nextBtn.addEventListener('click', function() { if (nextUrl) load(nextUrl); });
+            prevBtn.addEventListener('click', function() { if (prevUrl) load(prevUrl); });
+            search.addEventListener('keydown', function(e){ if (e.key === 'Enter') applyFilters(); });
+            pageSize.addEventListener('change', function() { applyFilters(); });
+
+            document.addEventListener('click', function(e) {
+                var btn = e.target.closest('[data-add-cart]');
+                if (!btn) return;
+                var id = btn.getAttribute('data-id');
+                var nom = btn.getAttribute('data-nom');
+                var prix = parseFloat(btn.getAttribute('data-prix')) || 0;
+                addToCart({ id: id, nom: nom, prix: prix });
+            });
+
+            applyFilters();
+        })();
+    </script>
+</body>
+</html> 

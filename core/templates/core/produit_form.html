@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% if mode == 'create' %}Ajouter{% else %}Modifier{% endif %} un produit</title>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <style>
+        body { background: #ffffff; display: block; padding: 0; }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 16px; }
+        h1 { margin-bottom: 16px; }
+        form .field { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; }
+        input, textarea { width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
+        .actions { margin-top: 16px; display: flex; gap: 10px; }
+        button, a.button { padding: 10px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+        button { border: none; background: #16a34a; color: #fff; }
+        a.button { background: #e5e7eb; color: #111827; }
+    </style>
+</head>
+<body>
+    {% include 'core/_navbar.html' %}
+    <div class="container">
+        <h1>{% if mode == 'create' %}Ajouter{% else %}Modifier{% endif %} un produit</h1>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div class="error-messages">
+                        {% for error in field.errors %}
+                        <small class="error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <div class="actions">
+                <button type="submit">Enregistrer</button>
+                <a class="button" href="{% url 'core:gestion' %}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html> 
